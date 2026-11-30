@@ -565,12 +565,13 @@
     // 1. UTILITAIRES & MOTEUR SONORE (WEB AUDIO API)
     // =========================================================================
     function escapeHtml(str) {
+      const amp = '\x26';
       return String(str ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/&/g, amp + 'amp;')
+        .replace(/</g, amp + 'lt;')
+        .replace(/>/g, amp + 'gt;')
+        .replace(/"/g, amp + 'quot;')
+        .replace(/'/g, amp + '#39;');
     }
 
     let soundEnabled = true;
