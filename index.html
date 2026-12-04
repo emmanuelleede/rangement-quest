@@ -236,6 +236,7 @@
     .p-5 { padding: 1.25rem; }
 
     .px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
     .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
     .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
     .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
@@ -553,26 +554,31 @@
     <!-- Zone principale défilante -->
     <main id="main-content" class="flex-1 overflow-y-auto pb-24 flex flex-col"></main>
 
-    <!-- Barre de navigation basse -->
-    <nav id="bottom-nav" class="hidden absolute bottom-0 inset-x-0 bg-[#151B26]/95 backdrop-blur-md border-t border-[#1E2634] px-2 py-2 flex justify-around items-center z-20">
-      <button onclick="switchTab('sanctuary')" id="nav-sanctuary" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-blue-400 transition">
+    <!-- Barre de navigation basse (5 onglets) -->
+    <nav id="bottom-nav" class="hidden absolute bottom-0 inset-x-0 bg-[#151B26]/95 backdrop-blur-md border-t border-[#1E2634] px-1 py-2 flex justify-around items-center z-20">
+      <button onclick="switchTab('sanctuary')" id="nav-sanctuary" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-1.5 rounded-xl text-blue-400 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-        <span class="text-[11px] font-semibold">Compagnon</span>
+        <span class="text-[10px] font-semibold">Compagnon</span>
       </button>
 
-      <button onclick="switchTab('challenges')" id="nav-challenges" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 transition">
+      <button onclick="switchTab('challenges')" id="nav-challenges" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span class="text-[11px] font-semibold">Défis</span>
+        <span class="text-[10px] font-semibold">Défis</span>
       </button>
 
-      <button onclick="switchTab('shop')" id="nav-shop" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 transition">
+      <button onclick="switchTab('tasks')" id="nav-tasks" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] font-semibold">Tâches</span>
+      </button>
+
+      <button onclick="switchTab('shop')" id="nav-shop" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-        <span class="text-[11px] font-semibold">Boutique</span>
+        <span class="text-[10px] font-semibold">Boutique</span>
       </button>
 
-      <button onclick="switchTab('achievements')" id="nav-achievements" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 transition">
+      <button onclick="switchTab('achievements')" id="nav-achievements" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-9a5 5 0 0010 0V5H7v7zm-2-5H4a1 1 0 00-1 1v1a3 3 0 003 3h1m12-5h1a1 1 0 011 1v1a3 3 0 01-3 3h-1"/></svg>
-        <span class="text-[11px] font-semibold">Réussites</span>
+        <span class="text-[10px] font-semibold">Réussites</span>
       </button>
     </nav>
 
@@ -818,7 +824,7 @@
     }
 
     // =========================================================================
-    // 2. DONNÉES : ESPÈCES, STADES, BOUTIQUE PAR ÂGE, HABITATS & DÉFIS
+    // 2. DONNÉES : ESPÈCES, STADES, BOUTIQUE PAR ÂGE, HABITATS, DÉFIS & TÂCHES
     // =========================================================================
     const SPECIES_DATA = {
       loutre: { id: 'loutre', name: 'Loutre', emoji: '🦦', defaultPetName: 'Loulou', tagline: 'Curieuse, joueuse et adore les défis rapides.' },
@@ -928,7 +934,6 @@
       { id: 'c_easy_4', difficulty: 'easy', minSeconds: 45, title: 'Trio Express', desc: 'Choisis 3 gros objets qui traînent et range-les proprement.', rewardCoins: 20, rewardXp: 20 },
       { id: 'c_easy_5', difficulty: 'easy', minSeconds: 45, title: 'Rangement Ninja 🥷', desc: 'Range 5 objets sur la pointe des pieds sans faire le moindre bruit !', rewardCoins: 20, rewardXp: 20 },
       { id: 'c_easy_6', difficulty: 'easy', minSeconds: 45, title: 'Chasse au Trésor Caché 🔍', desc: 'Vérifie sous le lit, la couette et les coussins et range tout ce qui s’y cache.', rewardCoins: 20, rewardXp: 20 },
-      { id: 'c_easy_monter', difficulty: 'easy', noTimer: true, minSeconds: 0, title: 'Monter ses affaires 🪜', desc: 'Prends tout ce qui doit monter et dépose chaque objet à sa place, sans chrono.', rewardCoins: 25, rewardXp: 25 },
       { id: 'c_easy_ecole', difficulty: 'easy', noTimer: true, minSeconds: 0, title: 'Ranger ses affaires d’école 🎒', desc: 'Range ton cartable, accroche ton manteau et pose tes chaussures à leur place, sans chrono.', rewardCoins: 25, rewardXp: 25 },
 
       { id: 'c_med_1', difficulty: 'medium', minSeconds: 60, title: 'Mission Livres & BD', desc: 'Aligne tous les livres, cahiers et BD sur l’étagère.', rewardCoins: 30, rewardXp: 30 },
@@ -942,6 +947,21 @@
       { id: 'c_hard_2', difficulty: 'hard', minSeconds: 90, title: 'Zéro Objet sur le Lit', desc: 'Débarrasse complètement le lit, refais la couette et range chaque affaire.', rewardCoins: 45, rewardXp: 45 },
       { id: 'c_hard_3', difficulty: 'hard', minSeconds: 90, title: 'Grand Tri des Boîtes', desc: 'Trie et range 15 objets dans leurs bacs respectifs.', rewardCoins: 45, rewardXp: 45 },
       { id: 'c_hard_4', difficulty: 'hard', minSeconds: 90, title: 'Tri du Plus Petit au Plus Grand 📏', desc: 'Range d’abord tous les tout petits objets, puis les moyens, puis les grands !', rewardCoins: 45, rewardXp: 45 }
+    ];
+
+    // Tâches hors rangement de chambre : pièces uniquement (sans XP)
+    const DEFAULT_ROUTINE_TASKS = [
+      { id: 'task_marche', icon: '🪜', title: 'Monter ses affaires sur sa marche', coins: 3 },
+      { id: 'task_chaussures', icon: '👟', title: 'Ranger ses chaussures en rentrant', coins: 2 },
+      { id: 'task_manteau', icon: '🧥', title: 'Ranger son manteau', coins: 2 },
+      { id: 'task_cartable', icon: '🎒', title: 'Ranger son cartable', coins: 2 },
+      { id: 'task_poubelle', icon: '🗑️', title: 'Descendre une poubelle', coins: 5 },
+      { id: 'task_verre', icon: '🍾', title: 'Descendre le verre', coins: 5 },
+      { id: 'task_courses', icon: '🛒', title: 'Ranger les courses', coins: 5 },
+      { id: 'task_lumieres', icon: '💡', title: 'Éteindre les lumières de sa chambre', coins: 2 },
+      { id: 'task_chasse', icon: '🚽', title: 'Tirer la chasse d\'eau de l\'étage après la nuit', coins: 2 },
+      { id: 'task_toilette', icon: '🧼', title: 'Se débrouiller pendant la toilette', coins: 3 },
+      { id: 'task_table', icon: '🍽️', title: 'Rester à table pendant le repas', coins: 3 }
     ];
 
     const DIFFICULTY_META = {
@@ -972,14 +992,31 @@
         xp: 0,
         energy: 85,
         totalChallenges: 0,
+        totalRoutineTasks: 0,
         challengeRecords: {},
         completedAdults: [],
         ownedItems: [],
         equippedHabitat: 'none',
         equippedSlots: [null, null, null, null],
+        routineTasks: JSON.parse(JSON.stringify(DEFAULT_ROUTINE_TASKS)),
         lastEra: 'newborn',
         lastActiveAt: Date.now()
       };
+    }
+
+    function normalizeRoutineTasksList(rawTasks) {
+      if (!Array.isArray(rawTasks) || rawTasks.length === 0) {
+        return JSON.parse(JSON.stringify(DEFAULT_ROUTINE_TASKS));
+      }
+      return rawTasks
+        .filter((t) => t && typeof t.title === 'string' && t.title.trim())
+        .map((t, idx) => ({
+          id: String(t.id || ('task_' + idx)),
+          icon: String(t.icon || '✨'),
+          title: String(t.title).trim(),
+          coins: Math.max(1, parseInt(t.coins, 10) || 2),
+          custom: Boolean(t.custom)
+        }));
     }
 
     function loadState() {
@@ -990,6 +1027,7 @@
         const merged = {
           ...getDefaultState(),
           ...parsed,
+          totalRoutineTasks: Number(parsed && parsed.totalRoutineTasks) || 0,
           challengeRecords: parsed && typeof parsed.challengeRecords === 'object' && parsed.challengeRecords !== null
             ? parsed.challengeRecords
             : {},
@@ -998,7 +1036,8 @@
             : [],
           equippedSlots: Array.isArray(parsed.equippedSlots) && parsed.equippedSlots.length === 4
             ? parsed.equippedSlots
-            : [null, null, null, null]
+            : [null, null, null, null],
+          routineTasks: normalizeRoutineTasksList(parsed && parsed.routineTasks)
         };
         delete merged.bestSprint30;
         delete merged.bestRace10;
@@ -1672,7 +1711,7 @@
       const era = getCurrentEra();
       const quickFoodByEra = {
         newborn: { id: 'nb_milk', name: 'Lait Chaud Étoilé', icon: '🥛', price: 15, effectEnergy: 15, effectXp: 5 },
-        baby: { id: 'baby_strawberry', name: 'Fraises des Bois', icon: '🍓', price: 18, effectEnergy: 15, effectXp: 8 },
+        baby: { id: 'baby_strawberry', name: 'Fraises des Bois', icon: '🍓', price: 18, energy: 15, effectEnergy: 15, effectXp: 8 },
         junior: { id: 'jun_apple', name: 'Pomme Croquante', icon: '🍎', price: 20, effectEnergy: 15, effectXp: 10 },
         adult: { id: 'adu_peach', name: 'Pêche Solaire', icon: '🍑', price: 25, effectEnergy: 20, effectXp: 12 }
       };
@@ -1718,6 +1757,186 @@
       saveState(true);
       showToast(`${item.icon} ${state.petName} joue avec : ${item.name} (+2% énergie)`, 'success');
       renderSanctuary();
+    }
+
+    // =========================================================================
+    // 7B. ONGLET TÂCHES HORS CHAMBRE (PIÈCES UNIQUEMENT, SANS XP)
+    // =========================================================================
+    function getRoutineTasks() {
+      if (!Array.isArray(state.routineTasks) || state.routineTasks.length === 0) {
+        state.routineTasks = JSON.parse(JSON.stringify(DEFAULT_ROUTINE_TASKS));
+      }
+      return state.routineTasks;
+    }
+
+    function renderTasks() {
+      const nav = document.getElementById('bottom-nav');
+      if (nav) nav.classList.remove('hidden');
+
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      const tasks = getRoutineTasks();
+
+      main.innerHTML = `
+        <div class="p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">Petites tâches</h2>
+              <p class="text-[11px] text-slate-400">Hors chambre · Rapporte des pièces 🪙 (sans XP)</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-extrabold shrink-0">
+              🪙 ${state.coins}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-[#151B26] border border-[#232D3F] rounded-2xl px-3.5 py-2.5">
+            <span class="text-xs text-slate-300 font-medium">
+              Tâches validées : <strong class="text-white">${state.totalRoutineTasks || 0}</strong>
+            </span>
+            <button onclick="openAddRoutineTaskModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition active:scale-95">
+              + Ajouter une tâche
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${tasks.map((task) => `
+              <div class="bg-[#151B26] border border-[#232D3F] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <div class="w-11 h-11 rounded-2xl bg-[#0D1117] border border-white/5 flex items-center justify-center text-xl shrink-0">
+                    ${escapeHtml(task.icon || '✨')}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-white leading-snug">${escapeHtml(task.title)}</h3>
+                    <p class="text-xs font-bold text-amber-300 mt-0.5">+${task.coins} 🪙 <span class="text-[10px] font-medium text-slate-400">· sans XP</span></p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="completeRoutineTask('${escapeHtml(task.id)}')" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-extrabold transition active:scale-95">
+                    +${task.coins} 🪙
+                  </button>
+                  ${task.custom ? `
+                    <button onclick="deleteRoutineTask('${escapeHtml(task.id)}')" title="Supprimer cette tâche" class="p-2 rounded-xl bg-[#0D1117] hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/40 text-slate-400 hover:text-rose-200 text-xs transition active:scale-95">
+                      🗑️
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function completeRoutineTask(taskId) {
+      const task = getRoutineTasks().find((t) => t.id === taskId);
+      if (!task) return;
+
+      // Gain de pièces uniquement : pas d'appel à grantXp()
+      state.coins = (state.coins || 0) + task.coins;
+      state.totalRoutineTasks = (state.totalRoutineTasks || 0) + 1;
+      state.lastActiveAt = Date.now();
+      saveState(true);
+
+      sfxCoin();
+      showToast(`🪙 +${task.coins} pièces ! ${task.title}`, 'success');
+      if (currentTab === 'tasks') renderTasks();
+    }
+
+    function openAddRoutineTaskModal() {
+      sfxClick();
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-white">➕ Nouvelle petite tâche</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-400">Cette tâche rapportera uniquement des pièces 🪙 (sans XP).</p>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold text-slate-300">Intitulé de la tâche</label>
+            <input
+              id="new-task-title"
+              type="text"
+              maxlength="70"
+              placeholder="Ex. Débarrasser sa place..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-[#2A3548] text-white text-xs font-semibold focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label class="block text-xs font-semibold text-slate-300">Icône</label>
+              <input
+                id="new-task-icon"
+                type="text"
+                maxlength="4"
+                value="⭐"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-[#2A3548] text-white text-sm text-center font-semibold focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs font-semibold text-slate-300">Pièces gagnées (🪙)</label>
+              <input
+                id="new-task-coins"
+                type="number"
+                min="1"
+                max="100"
+                value="2"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-[#2A3548] text-white text-xs font-bold focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="closeModal()" class="py-2.5 px-3 rounded-xl bg-[#1E2634] hover:bg-[#283346] text-slate-200 text-xs font-bold transition">
+            Annuler
+          </button>
+          <button onclick="saveNewRoutineTask()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+            Ajouter
+          </button>
+        </div>
+      `);
+
+      setTimeout(() => {
+        const input = document.getElementById('new-task-title');
+        if (input) input.focus();
+      }, 30);
+    }
+
+    function saveNewRoutineTask() {
+      const titleInput = document.getElementById('new-task-title');
+      const iconInput = document.getElementById('new-task-icon');
+      const coinsInput = document.getElementById('new-task-coins');
+
+      const title = titleInput && titleInput.value ? titleInput.value.trim().slice(0, 70) : '';
+      if (!title) {
+        showToast('Indique un nom pour la tâche.', 'warning');
+        return;
+      }
+
+      const icon = (iconInput && iconInput.value && iconInput.value.trim()) ? iconInput.value.trim() : '⭐';
+      const coins = Math.max(1, Math.min(100, parseInt(coinsInput && coinsInput.value, 10) || 2));
+
+      getRoutineTasks().push({
+        id: 'task_custom_' + Date.now(),
+        icon,
+        title,
+        coins,
+        custom: true
+      });
+
+      saveState(false);
+      closeModal();
+      sfxCoin();
+      showToast(`✅ Tâche ajoutée : ${title} (+${coins} 🪙)`, 'success');
+      if (currentTab === 'tasks') renderTasks();
+    }
+
+    function deleteRoutineTask(taskId) {
+      sfxClick();
+      state.routineTasks = getRoutineTasks().filter((t) => t.id !== taskId);
+      saveState(false);
+      showToast('Tâche supprimée.', 'info');
+      if (currentTab === 'tasks') renderTasks();
     }
 
     // =========================================================================
@@ -2687,6 +2906,7 @@
       }
       if (currentTab === 'sanctuary') renderSanctuary();
       else if (currentTab === 'challenges') renderChallenges();
+      else if (currentTab === 'tasks') renderTasks();
       else if (currentTab === 'shop') renderShop();
       else if (currentTab === 'achievements') renderAchievements();
     }
