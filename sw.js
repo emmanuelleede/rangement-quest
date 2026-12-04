@@ -1,5 +1,5 @@
-const CACHE_NAME = 'rangement-quest-v4';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'rangement-quest-v5';
+const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
