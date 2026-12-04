@@ -3599,11 +3599,9 @@
       renderCurrentView();
     });
   </script>
-  <!-- === MODULE DE SAUVEGARDE CLOUD & MANUELLE === -->
+  <!-- === MODULE DE SAUVEGARDE CLOUD PAR PROFIL === -->
 <div id="rq-backup-bar" style="position:fixed;bottom:12px;right:12px;z-index:9999;display:flex;gap:6px;background:rgba(15,23,42,0.92);padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,0.15);box-shadow:0 6px 20px rgba(0,0,0,0.35);font-family:sans-serif;font-size:12px;color:#fff;align-items:center;">
   <button id="rq-profile-btn" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:bold;cursor:pointer;">👤 Profil</button>
-  <button id="rq-export-btn" style="background:#10b981;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:bold;cursor:pointer;">💾 Copier</button>
-  <button id="rq-import-btn" style="background:#6366f1;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:bold;cursor:pointer;">📥 Restaurer</button>
 </div>
 
 <script>
@@ -3612,14 +3610,20 @@
   const PROFILE_KEY = 'rangement_quest_profile_id';
   const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/devices';
 
+  function normalizeProfileId(rawName) {
+    if (!rawName || !rawName.trim()) return null;
+    const slug = rawName.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    if (!slug) return null;
+    const id = 'profil_' + slug;
+    return id.length > 4 && id.length < 120 ? id : null;
+  }
+
   function getProfileId() {
     let id = localStorage.getItem(PROFILE_KEY);
     if (!id) {
       const name = prompt('Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas) :');
-      if (name && name.trim()) {
-        id = 'profil_' + name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-        localStorage.setItem(PROFILE_KEY, id);
-      }
+      id = normalizeProfileId(name);
+      if (id) localStorage.setItem(PROFILE_KEY, id);
     }
     return id;
   }
@@ -3669,7 +3673,6 @@
     return false;
   }
 
-  // Surveillance automatique des changements du localStorage
   const originalSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function(key, value) {
     originalSetItem(key, value);
@@ -3678,12 +3681,11 @@
     }
   };
 
-  // Bouton changement de profil (permet aussi de récupérer la sauvegarde après un reset)
   document.getElementById('rq-profile-btn').addEventListener('click', async () => {
     const current = localStorage.getItem(PROFILE_KEY)?.replace('profil_', '') || '';
     const name = prompt('Prénom du profil à charger ou sauvegarder :', current);
-    if (!name || !name.trim()) return;
-    const id = 'profil_' + name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    const id = normalizeProfileId(name);
+    if (!id) return;
     originalSetItem(PROFILE_KEY, id);
     updateProfileButton();
     const restored = await pullFromCloud(id);
@@ -3697,35 +3699,6 @@
     }
   });
 
-  // Bouton Copier le code de sauvegarde
-  document.getElementById('rq-export-btn').addEventListener('click', async () => {
-    const raw = localStorage.getItem(STATE_KEY);
-    if (!raw) return alert('Aucune donnée à sauvegarder pour le moment.');
-    const code = btoa(unescape(encodeURIComponent(raw)));
-    try {
-      await navigator.clipboard.writeText(code);
-      alert('Code de sauvegarde copié ! Colle-le dans une note Keep pour le garder en sécurité.');
-    } catch {
-      prompt('Copie ce code de sauvegarde :', code);
-    }
-  });
-
-  // Bouton Restaurer un code
-  document.getElementById('rq-import-btn').addEventListener('click', () => {
-    const code = prompt('Colle ici ton code de sauvegarde :');
-    if (!code || !code.trim()) return;
-    try {
-      const decoded = decodeURIComponent(escape(atob(code.trim())));
-      JSON.parse(decoded);
-      localStorage.setItem(STATE_KEY, decoded);
-      alert('Progression restaurée avec succès !');
-      location.reload();
-    } catch {
-      alert('Code invalide. Vérifie que tu as bien tout copié.');
-    }
-  });
-
-  // Au démarrage : vérifie le profil et restaure si localStorage vide
   window.addEventListener('load', async () => {
     updateProfileButton();
     const id = getProfileId();
