@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rangement-quest-v5';
+const CACHE_NAME = 'rangement-quest-v6';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
