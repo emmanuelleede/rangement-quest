@@ -398,6 +398,9 @@
     .pr-0\.5 { padding-right: 0.125rem; }
     .pb-24 { padding-bottom: 6rem; }
 
+    .h-dvh { height: 100dvh; }
+    .min-h-0 { min-height: 0px; }
+
     .mx-auto { margin-left: auto; margin-right: auto; }
     .mt-0\.5 { margin-top: 0.125rem; }
     .mt-1 { margin-top: 0.25rem; }
@@ -672,7 +675,7 @@
 <body class="min-h-screen flex justify-center bg-[#090C10]">
 
   <!-- Conteneur principal mobile-first -->
-<div id="app-shell" class="w-full max-w-md h-dvh bg-[#0D1117] border-x border-[#1E2634] flex flex-col relative shadow-2xl overflow-hidden">
+  <div id="app-shell" class="w-full max-w-md h-dvh bg-[#0D1117] border-x border-[#1E2634] flex flex-col relative shadow-2xl overflow-hidden">
 
     <!-- En-tête fixe -->
     <header class="px-4 py-3 bg-[#151B26]/95 backdrop-blur-md border-b border-[#1E2634] flex items-center justify-between z-20">
@@ -717,8 +720,8 @@
     <!-- Notifications flottantes -->
     <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
-    <!-- Zone principale défilante -->
-<main id="main-content" class="min-h-0 flex-1 overflow-y-auto pb-28 flex flex-col"></main>
+    <!-- <!-- Zone principale défilante -->
+    <main id="main-content" class="min-h-0 flex-1 overflow-y-auto pb-24 flex flex-col"></main>
   
     <!-- Barre de navigation basse (5 onglets) -->
     <nav id="bottom-nav" class="hidden fixed bottom-0 inset-x-0 max-w-md mx-auto bg-[#151B26]/95 backdrop-blur-md border-t border-[#1E2634] px-1 py-2 flex justify-around items-center z-20">
