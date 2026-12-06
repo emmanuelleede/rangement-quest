@@ -3553,6 +3553,7 @@
   (function() {
     const STATE_KEY = 'rangement_quest_state_v3';
     const PROFILE_KEY = 'rangement_quest_profile_id';
+    const PROFILE_LABEL_KEY = 'rangement_quest_profile_label';
     const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/profiles';
     let isApplyingCloudValue = false;
     let pushDebounceTimer = null;
@@ -3565,13 +3566,26 @@
       return id.length > 4 && id.length < 120 ? id : null;
     }
 
-    function updateProfileButton() {
-      const id = localStorage.getItem(PROFILE_KEY);
-      const btn = document.getElementById('rq-profile-btn');
-      if (btn) btn.textContent = id ? '👤 ' + id.replace('profil_', '') : '👤 Profil';
+    function formatDisplayName(rawName, fallbackId = '') {
+      const cleaned = String(rawName || '').trim().replace(/\s+/g, ' ');
+      if (cleaned) return cleaned.slice(0, 40);
+      return fallbackId ? fallbackId.replace('profil_', '') : '';
     }
 
-let syncQueue = Promise.resolve();
+    function updateProfileButton() {
+      const id = localStorage.getItem(PROFILE_KEY);
+      const label = localStorage.getItem(PROFILE_LABEL_KEY);
+      const btn = document.getElementById('rq-profile-btn');
+      if (!btn) return;
+      if (!id) {
+        btn.textContent = '👤 Profil';
+        return;
+      }
+      const display = formatDisplayName(label, id);
+      btn.textContent = '👤 ' + display;
+    }
+
+    let syncQueue = Promise.resolve();
 
     function enqueueCloudPush(rawState) {
       const id = localStorage.getItem(PROFILE_KEY);
@@ -3581,13 +3595,15 @@ let syncQueue = Promise.resolve();
         .then(async () => {
           const currentId = localStorage.getItem(PROFILE_KEY);
           if (!currentId) return;
+          const label = formatDisplayName(localStorage.getItem(PROFILE_LABEL_KEY), currentId);
           try {
-            await fetch(`${FIRESTORE_URL}/${currentId}?updateMask.fieldPaths=backupJson&updateMask.fieldPaths=updatedAt`, {
+            await fetch(`${FIRESTORE_URL}/${currentId}?updateMask.fieldPaths=backupJson&updateMask.fieldPaths=profileLabel&updateMask.fieldPaths=updatedAt`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 fields: {
                   backupJson: { stringValue: rawState },
+                  profileLabel: { stringValue: label },
                   updatedAt: { stringValue: new Date().toISOString() }
                 }
               })
@@ -3621,6 +3637,11 @@ let syncQueue = Promise.resolve();
         const res = await fetch(`${FIRESTORE_URL}/${id}`);
         if (!res.ok) return false;
         const data = await res.json();
+        const cloudLabel = data?.fields?.profileLabel?.stringValue;
+        if (cloudLabel) {
+          originalSetItem(PROFILE_LABEL_KEY, formatDisplayName(cloudLabel, id));
+          updateProfileButton();
+        }
         const cloudJson = data?.fields?.backupJson?.stringValue;
         if (cloudJson) {
           const localJson = localStorage.getItem(STATE_KEY);
@@ -3641,7 +3662,8 @@ let syncQueue = Promise.resolve();
     }
 
     function openProfileModal(isInitialSetup = false) {
-      const current = localStorage.getItem(PROFILE_KEY)?.replace('profil_', '') || '';
+      const currentId = localStorage.getItem(PROFILE_KEY) || '';
+      const current = formatDisplayName(localStorage.getItem(PROFILE_LABEL_KEY), currentId);
       const overlay = document.getElementById('modal-overlay');
       const box = document.getElementById('modal-box');
       if (!overlay || !box) {
@@ -3662,7 +3684,7 @@ let syncQueue = Promise.resolve();
           </div>
           <p class="text-xs text-slate-300">
             ${isInitialSetup
-              ? 'Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas) :'
+              ? 'Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas, Éléa) :'
               : 'Prénom du profil à charger ou sauvegarder :'}
           </p>
           <input
@@ -3670,7 +3692,7 @@ let syncQueue = Promise.resolve();
             type="text"
             maxlength="40"
             value="${current.replace(/"/g, '&quot;')}"
-            placeholder="Ex. Lucas..."
+            placeholder="Ex. Lucas, Éléa..."
             class="w-full px-4 py-3 rounded-2xl bg-[#0D1117] border border-[#2A3548] text-white text-sm font-semibold focus:outline-none focus:border-blue-500"
           />
           <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -3717,8 +3739,10 @@ let syncQueue = Promise.resolve();
       const id = normalizeProfileId(name);
       if (!id) return;
 
+      const displayName = formatDisplayName(name, id);
       const previousId = localStorage.getItem(PROFILE_KEY);
       originalSetItem(PROFILE_KEY, id);
+      originalSetItem(PROFILE_LABEL_KEY, displayName);
       updateProfileButton();
 
       const restored = await pullFromCloud(id);
@@ -3738,7 +3762,7 @@ let syncQueue = Promise.resolve();
           isApplyingCloudValue = false;
         }
         if (typeof window.showToast === 'function') {
-          window.showToast('Nouveau profil prêt : ' + name.trim() + '. Rechargement...', 'info');
+          window.showToast('Nouveau profil prêt : ' + displayName + '. Rechargement...', 'info');
         }
         setTimeout(() => location.reload(), 400);
         return;
@@ -3747,11 +3771,11 @@ let syncQueue = Promise.resolve();
       const currentRaw = localStorage.getItem(STATE_KEY);
       if (currentRaw) await pushToCloud(currentRaw, true);
       if (typeof window.showToast === 'function') {
-        window.showToast('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.', 'success');
+        window.showToast('Profil actif : ' + displayName + '. Sauvegarde synchronisée.', 'success');
       }
     });
 
-  window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', () => {
       updateProfileButton();
       const id = localStorage.getItem(PROFILE_KEY);
 
@@ -3771,7 +3795,9 @@ let syncQueue = Promise.resolve();
         openProfileModal(true).then((name) => {
           const newId = normalizeProfileId(name);
           if (!newId) return;
+          const displayName = formatDisplayName(name, newId);
           originalSetItem(PROFILE_KEY, newId);
+          originalSetItem(PROFILE_LABEL_KEY, displayName);
           updateProfileButton();
           pullFromCloud(newId).then(() => {
             if (typeof window.initAppState === 'function') {
@@ -3784,10 +3810,8 @@ let syncQueue = Promise.resolve();
         });
       }
     });
-
-})();
-
-</script>
+  })();
+  </script>
 
 </body>
 
