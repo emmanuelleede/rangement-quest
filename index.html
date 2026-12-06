@@ -855,7 +855,7 @@
         }
 
         const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {
-          scope: '/firebase-cloud-messaging-push-scope'
+          scope: './'
         });
         const token = await getToken(messaging, {
           vapidKey: VAPID_PUBLIC_KEY,
@@ -889,7 +889,7 @@
       if (typeof window.updatePushBadge === 'function') window.updatePushBadge();
       if (window.state && window.state.adopted && 'Notification' in window && Notification.permission === 'granted' && messaging && 'serviceWorker' in navigator) {
         navigator.serviceWorker.register('./firebase-messaging-sw.js', {
-          scope: '/firebase-cloud-messaging-push-scope'
+          scope: './'
         }).then((reg) => {
           return getToken(messaging, {
             vapidKey: VAPID_PUBLIC_KEY,
@@ -1960,9 +1960,9 @@
       const era = getCurrentEra();
       const quickFoodByEra = {
         newborn: { id: 'nb_milk', name: 'Lait Chaud Étoilé', icon: '🥛', price: 15, effectEnergy: 15, effectXp: 5 },
-        baby: { id: 'baby_strawberry', name: 'Fraises des Bois', icon: '🍓', price: 18, energy: 15, effectEnergy: 15, effectXp: 8 },
+        baby: { id: 'baby_strawberry', name: 'Fraises des Bois', icon: '🍓', price: 18, effectEnergy: 15, effectXp: 8 },
         junior: { id: 'jun_apple', name: 'Pomme Croquante', icon: '🍎', price: 20, effectEnergy: 15, effectXp: 10 },
-        adult: { id: 'adu_peach', name: 'Pêche Solaire', icon: '🍑', price: 25, effectEnergy: 20, xp: 12, effectXp: 12 }
+        adult: { id: 'adu_peach', name: 'Pêche Solaire', icon: '🍑', price: 25, effectEnergy: 20, effectXp: 12 }
       };
       const food = quickFoodByEra[era] || quickFoodByEra.newborn;
 
@@ -3512,7 +3512,7 @@
       else if (currentTab === 'achievements') renderAchievements();
     }
 
-    // Enregistrement du Service Worker PWA en chemin relatif avec scope dédié
+    // Enregistrement du Service Worker PWA séparé
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
@@ -3546,6 +3546,7 @@
     const PROFILE_KEY = 'rangement_quest_profile_id';
     const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/devices';
     let isApplyingCloudValue = false;
+    let pushDebounceTimer = null;
 
     function normalizeProfileId(rawName) {
       if (!rawName || !rawName.trim()) return null;
@@ -3555,23 +3556,13 @@
       return id.length > 4 && id.length < 120 ? id : null;
     }
 
-    function getProfileId() {
-      let id = localStorage.getItem(PROFILE_KEY);
-      if (!id) {
-        const name = prompt('Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas) :');
-        id = normalizeProfileId(name);
-        if (id) localStorage.setItem(PROFILE_KEY, id);
-      }
-      return id;
-    }
-
     function updateProfileButton() {
       const id = localStorage.getItem(PROFILE_KEY);
       const btn = document.getElementById('rq-profile-btn');
       if (btn) btn.textContent = id ? '👤 ' + id.replace('profil_', '') : '👤 Profil';
     }
 
-    async function pushToCloud(rawState) {
+    async function pushToCloudNow(rawState) {
       const id = localStorage.getItem(PROFILE_KEY);
       if (!id || !rawState) return;
       try {
@@ -3588,6 +3579,19 @@
       } catch (e) {
         console.warn('Sauvegarde cloud en attente de réseau', e);
       }
+    }
+
+    function pushToCloud(rawState, immediate = false) {
+      if (pushDebounceTimer) {
+        clearTimeout(pushDebounceTimer);
+        pushDebounceTimer = null;
+      }
+      if (immediate) {
+        return pushToCloudNow(rawState);
+      }
+      pushDebounceTimer = setTimeout(() => {
+        pushToCloudNow(rawState);
+      }, 1200);
     }
 
     async function pullFromCloud(id) {
@@ -3615,35 +3619,107 @@
       return false;
     }
 
+    function openProfileModal(isInitialSetup = false) {
+      const current = localStorage.getItem(PROFILE_KEY)?.replace('profil_', '') || '';
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      if (!overlay || !box) {
+        return Promise.resolve(null);
+      }
+
+      return new Promise((resolve) => {
+        const finish = (result) => {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          resolve(result);
+        };
+
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">👤 Profil de sauvegarde</h3>
+            <button id="rq-prof-close" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+          </div>
+          <p class="text-xs text-slate-300">
+            ${isInitialSetup
+              ? 'Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas) :'
+              : 'Prénom du profil à charger ou sauvegarder :'}
+          </p>
+          <input
+            id="rq-prof-input"
+            type="text"
+            maxlength="40"
+            value="${current.replace(/"/g, '&quot;')}"
+            placeholder="Ex. Lucas..."
+            class="w-full px-4 py-3 rounded-2xl bg-[#0D1117] border border-[#2A3548] text-white text-sm font-semibold focus:outline-none focus:border-blue-500"
+          />
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="rq-prof-cancel" class="py-2.5 px-3 rounded-xl bg-[#1E2634] hover:bg-[#283346] text-slate-200 text-xs font-bold transition">
+              ${isInitialSetup ? 'Plus tard' : 'Annuler'}
+            </button>
+            <button id="rq-prof-save" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+              Valider
+            </button>
+          </div>
+        `;
+
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+
+        const input = document.getElementById('rq-prof-input');
+        const submit = () => finish(input ? input.value : '');
+
+        document.getElementById('rq-prof-save').addEventListener('click', submit);
+        document.getElementById('rq-prof-cancel').addEventListener('click', () => finish(null));
+        document.getElementById('rq-prof-close').addEventListener('click', () => finish(null));
+        if (input) {
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') submit();
+          });
+          setTimeout(() => {
+            input.focus();
+            input.select();
+          }, 30);
+        }
+      });
+    }
+
     const originalSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = function(key, value) {
       originalSetItem(key, value);
       if (key === STATE_KEY && !isApplyingCloudValue) {
-        pushToCloud(value);
+        pushToCloud(value, false);
       }
     };
 
     document.getElementById('rq-profile-btn').addEventListener('click', async () => {
-      const current = localStorage.getItem(PROFILE_KEY)?.replace('profil_', '') || '';
-      const name = prompt('Prénom du profil à charger ou sauvegarder :', current);
+      const name = await openProfileModal(false);
       const id = normalizeProfileId(name);
       if (!id) return;
       originalSetItem(PROFILE_KEY, id);
       updateProfileButton();
       const restored = await pullFromCloud(id);
       if (restored) {
-        alert('Sauvegarde trouvée dans le cloud ! Rechargement...');
-        location.reload();
+        if (typeof window.showToast === 'function') {
+          window.showToast('Sauvegarde trouvée dans le cloud ! Rechargement...', 'success');
+        }
+        setTimeout(() => location.reload(), 600);
       } else {
         const currentRaw = localStorage.getItem(STATE_KEY);
-        if (currentRaw) await pushToCloud(currentRaw);
-        alert('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.');
+        if (currentRaw) await pushToCloud(currentRaw, true);
+        if (typeof window.showToast === 'function') {
+          window.showToast('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.', 'success');
+        }
       }
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
       updateProfileButton();
-      const id = getProfileId();
+      let id = localStorage.getItem(PROFILE_KEY);
+      if (!id) {
+        const name = await openProfileModal(true);
+        id = normalizeProfileId(name);
+        if (id) originalSetItem(PROFILE_KEY, id);
+      }
       updateProfileButton();
       if (id && !localStorage.getItem(STATE_KEY)) {
         await pullFromCloud(id);
@@ -3652,7 +3728,7 @@
         window.initAppState();
       }
       if (id && localStorage.getItem(STATE_KEY)) {
-        pushToCloud(localStorage.getItem(STATE_KEY));
+        pushToCloud(localStorage.getItem(STATE_KEY), true);
       }
     });
   })();
