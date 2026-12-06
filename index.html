@@ -3733,7 +3733,7 @@ let syncQueue = Promise.resolve();
       }
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+   window.addEventListener('DOMContentLoaded', () => {
       updateProfileButton();
       const id = localStorage.getItem(PROFILE_KEY);
 
@@ -3772,6 +3772,11 @@ let syncQueue = Promise.resolve();
         });
       }
     });
-  </script>
+
+})();
+
+</script>
+
 </body>
+
 </html>
