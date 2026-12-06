@@ -3545,8 +3545,15 @@
   </script>
 
   <!-- === MODULE DE SAUVEGARDE CLOUD PAR PROFIL === -->
-  <div id="rq-backup-bar" style="display:flex;justify-content:flex-end;gap:6px;margin:8px 12px 4px;padding:6px 8px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.15);box-shadow:0 6px 20px rgba(0,0,0,0.35);font-family:sans-serif;font-size:12px;color:#fff;align-items:center;">
-    <button id="rq-profile-btn" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:bold;cursor:pointer;">👤 Profil</button>
+<div class="flex items-center gap-1.5">
+        <button id="rq-profile-btn" title="Profil de sauvegarde cloud" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition whitespace-nowrap">
+          👤 Profil
+        </button>
+
+        <button id="btn-push" onclick="openPushModal()" title="Rappels et notifications" class="px-2.5 py-1.5 rounded-xl bg-[#1E2634] hover:bg-[#283346] border border-white/10 text-slate-200 text-xs font-semibold transition flex items-center gap-1">
+          <span id="push-status-dot">🔔</span>
+          <span>Rappels</span>
+        </button>
   </div>
 
   <script>
