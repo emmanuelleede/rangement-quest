@@ -3571,23 +3571,34 @@
       if (btn) btn.textContent = id ? '👤 ' + id.replace('profil_', '') : '👤 Profil';
     }
 
-    async function pushToCloudNow(rawState) {
+let syncQueue = Promise.resolve();
+
+    function enqueueCloudPush(rawState) {
       const id = localStorage.getItem(PROFILE_KEY);
-      if (!id || !rawState) return;
-      try {
-        await fetch(`${FIRESTORE_URL}/${id}?updateMask.fieldPaths=backupJson&updateMask.fieldPaths=updatedAt`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fields: {
-              backupJson: { stringValue: rawState },
-              updatedAt: { stringValue: new Date().toISOString() }
-            }
-          })
-        });
-      } catch (e) {
-        console.warn('Sauvegarde cloud en attente de réseau', e);
-      }
+      if (!id || !rawState) return syncQueue;
+
+      syncQueue = syncQueue
+        .then(async () => {
+          const currentId = localStorage.getItem(PROFILE_KEY);
+          if (!currentId) return;
+          try {
+            await fetch(`${FIRESTORE_URL}/${currentId}?updateMask.fieldPaths=backupJson&updateMask.fieldPaths=updatedAt`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fields: {
+                  backupJson: { stringValue: rawState },
+                  updatedAt: { stringValue: new Date().toISOString() }
+                }
+              })
+            });
+          } catch (e) {
+            console.warn('Sauvegarde cloud en attente de réseau', e);
+          }
+        })
+        .catch(() => {});
+
+      return syncQueue;
     }
 
     function pushToCloud(rawState, immediate = false) {
@@ -3596,11 +3607,12 @@
         pushDebounceTimer = null;
       }
       if (immediate) {
-        return pushToCloudNow(rawState);
+        return enqueueCloudPush(rawState);
       }
       pushDebounceTimer = setTimeout(() => {
-        pushToCloudNow(rawState);
-      }, 1200);
+        enqueueCloudPush(rawState);
+      }, 600);
+      return syncQueue;
     }
 
     async function pullFromCloud(id) {
