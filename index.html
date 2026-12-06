@@ -1300,15 +1300,14 @@
     }
 
     function saveState(shouldSyncCloud = true) {
-      state.routineTasks = DEFAULT_ROUTINE_TASKS.map((t) => ({ ...t }));
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (shouldSyncCloud && typeof window.syncPushState === 'function') {
-        window.syncPushState({
-          lastMorningAlertDate: null,
-          lastDecayStepSent: 0
-        });
+      } catch (e) {
+        console.warn('Erreur sauvegarde locale', e);
+        return;
+      }
+      if (shouldSyncCloud && state.adopted && typeof window.syncPushState === 'function') {
+        window.syncPushState();
       }
     }
 
