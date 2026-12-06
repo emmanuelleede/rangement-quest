@@ -3733,16 +3733,16 @@ let syncQueue = Promise.resolve();
       }
     });
 
-   window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', () => {
       updateProfileButton();
       const id = localStorage.getItem(PROFILE_KEY);
 
-      if (id && !localStorage.getItem(STATE_KEY)) {
-        pullFromCloud(id).then(() => {
+      if (id) {
+        pullFromCloud(id).then((restored) => {
           if (typeof window.initAppState === 'function') {
             window.initAppState();
           }
-          if (localStorage.getItem(STATE_KEY)) {
+          if (!restored && localStorage.getItem(STATE_KEY)) {
             pushToCloud(localStorage.getItem(STATE_KEY), true);
           }
         });
@@ -3750,12 +3750,6 @@ let syncQueue = Promise.resolve();
         if (typeof window.initAppState === 'function') {
           window.initAppState();
         }
-        if (id && localStorage.getItem(STATE_KEY)) {
-          pushToCloud(localStorage.getItem(STATE_KEY), true);
-        }
-      }
-
-      if (!id) {
         openProfileModal(true).then((name) => {
           const newId = normalizeProfileId(name);
           if (!newId) return;
