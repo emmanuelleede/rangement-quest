@@ -1651,6 +1651,7 @@
 
     function closeModal() {
       stopBrushTimer();
+      stopChallengeTimer();
       const overlay = document.getElementById('modal-overlay');
       if (!overlay) return;
       overlay.classList.add('hidden');
