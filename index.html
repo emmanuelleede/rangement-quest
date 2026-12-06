@@ -3548,7 +3548,7 @@
     };
   </script>
 
-  <!-- === MODULE DE SAUVEGARDE CLOUD PAR PROFIL === -->
+ <!-- === MODULE DE SAUVEGARDE CLOUD PAR PROFIL === -->
   <script>
   (function() {
     const STATE_KEY = 'rangement_quest_state_v3';
@@ -3691,7 +3691,7 @@
             id="rq-prof-input"
             type="text"
             maxlength="40"
-            value="${current.replace(/"/g, '&quot;')}"
+            value="${current.replace(/"/g, '"')}"
             placeholder="Ex. Lucas, Éléa..."
             class="w-full px-4 py-3 rounded-2xl bg-[#0D1117] border border-[#2A3548] text-white text-sm font-semibold focus:outline-none focus:border-blue-500"
           />
@@ -3746,6 +3746,8 @@
       updateProfileButton();
 
       const restored = await pullFromCloud(id);
+      updateProfileButton();
+
       if (restored) {
         if (typeof window.showToast === 'function') {
           window.showToast('Sauvegarde trouvée dans le cloud ! Rechargement...', 'success');
@@ -3770,6 +3772,7 @@
 
       const currentRaw = localStorage.getItem(STATE_KEY);
       if (currentRaw) await pushToCloud(currentRaw, true);
+      updateProfileButton();
       if (typeof window.showToast === 'function') {
         window.showToast('Profil actif : ' + displayName + '. Sauvegarde synchronisée.', 'success');
       }
@@ -3781,6 +3784,7 @@
 
       if (id) {
         pullFromCloud(id).then((restored) => {
+          updateProfileButton();
           if (typeof window.initAppState === 'function') {
             window.initAppState();
           }
@@ -3800,6 +3804,7 @@
           originalSetItem(PROFILE_LABEL_KEY, displayName);
           updateProfileButton();
           pullFromCloud(newId).then(() => {
+            updateProfileButton();
             if (typeof window.initAppState === 'function') {
               window.initAppState();
             }
