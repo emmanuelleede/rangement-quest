@@ -3716,20 +3716,38 @@ let syncQueue = Promise.resolve();
       const name = await openProfileModal(false);
       const id = normalizeProfileId(name);
       if (!id) return;
+
+      const previousId = localStorage.getItem(PROFILE_KEY);
       originalSetItem(PROFILE_KEY, id);
       updateProfileButton();
+
       const restored = await pullFromCloud(id);
       if (restored) {
         if (typeof window.showToast === 'function') {
           window.showToast('Sauvegarde trouvée dans le cloud ! Rechargement...', 'success');
         }
         setTimeout(() => location.reload(), 600);
-      } else {
-        const currentRaw = localStorage.getItem(STATE_KEY);
-        if (currentRaw) await pushToCloud(currentRaw, true);
-        if (typeof window.showToast === 'function') {
-          window.showToast('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.', 'success');
+        return;
+      }
+
+      if (previousId && previousId !== id) {
+        isApplyingCloudValue = true;
+        try {
+          localStorage.removeItem(STATE_KEY);
+        } finally {
+          isApplyingCloudValue = false;
         }
+        if (typeof window.showToast === 'function') {
+          window.showToast('Nouveau profil prêt : ' + name.trim() + '. Rechargement...', 'info');
+        }
+        setTimeout(() => location.reload(), 400);
+        return;
+      }
+
+      const currentRaw = localStorage.getItem(STATE_KEY);
+      if (currentRaw) await pushToCloud(currentRaw, true);
+      if (typeof window.showToast === 'function') {
+        window.showToast('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.', 'success');
       }
     });
 
