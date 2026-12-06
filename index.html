@@ -828,7 +828,8 @@
         permission,
         isIos,
         isStandalone,
-        hasToken: Boolean(currentFcmToken)
+        hasToken: Boolean(currentFcmToken),
+        messagingReady: Boolean(messaging)
       };
     };
 
@@ -853,7 +854,9 @@
           return;
         }
 
-        const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+        const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {
+          scope: '/firebase-cloud-messaging-push-scope'
+        });
         const token = await getToken(messaging, {
           vapidKey: VAPID_PUBLIC_KEY,
           serviceWorkerRegistration: swReg
@@ -882,10 +885,12 @@
       }
     };
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.initPushRegistrationIfGranted = function () {
       if (typeof window.updatePushBadge === 'function') window.updatePushBadge();
-      if (window.state && window.state.adopted && 'Notification' in window && Notification.permission === 'granted' && messaging) {
-        navigator.serviceWorker.register('./firebase-messaging-sw.js').then((reg) => {
+      if (window.state && window.state.adopted && 'Notification' in window && Notification.permission === 'granted' && messaging && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./firebase-messaging-sw.js', {
+          scope: '/firebase-cloud-messaging-push-scope'
+        }).then((reg) => {
           return getToken(messaging, {
             vapidKey: VAPID_PUBLIC_KEY,
             serviceWorkerRegistration: reg
@@ -898,7 +903,7 @@
           }
         }).catch(() => {});
       }
-    });
+    };
   </script>
 
   <script>
@@ -1117,7 +1122,6 @@
       { id: 'c_hard_4', difficulty: 'hard', minSeconds: 90, title: 'Tri du Plus Petit au Plus Grand 📏', desc: 'Range d’abord tous les tout petits objets, puis les moyens, puis les grands !', rewardCoins: 45, rewardXp: 45 }
     ];
 
-    // Tâches hors rangement de chambre : source unique pour tous les profils (sans XP)
     const DEFAULT_ROUTINE_TASKS = [
       { id: 'task_marche', icon: '🔼', title: 'Monter ses affaires sur sa marche', coins: 3 },
       { id: 'task_chaussures', icon: '👟', title: 'Ranger ses chaussures en rentrant', coins: 2 },
@@ -1268,7 +1272,6 @@
           equippedSlots: Array.isArray(parsed.equippedSlots) && parsed.equippedSlots.length === 4
             ? parsed.equippedSlots
             : [null, null, null, null],
-          // Toujours aligné sur DEFAULT_ROUTINE_TASKS
           routineTasks: DEFAULT_ROUTINE_TASKS.map((t) => ({ ...t }))
         };
         delete merged.bestSprint30;
@@ -1299,13 +1302,14 @@
       }
     }
 
-    let state = loadState();
+    let state = getDefaultState();
     window.state = state;
 
     function applyInactivityDecay(silent = false) {
       if (!state.adopted) {
-        state.lastActiveAt = Date.now();
-        saveState(false);
+        if (!state.lastActiveAt) {
+          state.lastActiveAt = Date.now();
+        }
         return;
       }
       const now = Date.now();
@@ -1322,9 +1326,9 @@
         if (!silent && state.energy < oldEnergy) {
           showToast(`😴 ${daysPassed} jour(s) sans visite : énergie -${oldEnergy - state.energy}%`, 'info');
         }
-      } else {
+      } else if (!state.lastActiveAt) {
         state.lastActiveAt = now;
-        saveState(true);
+        saveState(false);
       }
     }
 
@@ -1345,11 +1349,14 @@
       sfxClick();
       const info = typeof window.getPushStatusInfo === 'function'
         ? window.getPushStatusInfo()
-        : { permission: 'default', isIos: false, isStandalone: false, hasToken: false };
+        : { permission: 'default', isIos: false, isStandalone: false, hasToken: false, messagingReady: false };
 
       const isActive = info.permission === 'granted' && info.hasToken;
       const iosHint = (info.isIos && !info.isStandalone)
         ? `<p class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">Sur iPhone/iPad, ouvre d'abord ce site dans Safari, appuie sur <strong>Partager > Sur l'écran d'accueil</strong>, puis ouvre l'icône pour activer les rappels.</p>`
+        : '';
+      const offlineHint = (!info.messagingReady)
+        ? `<p class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">Service de notifications indisponible hors ligne ou bloqué par le réseau.</p>`
         : '';
 
       openModal(`
@@ -1361,6 +1368,7 @@
           Si l'application n'a pas été utilisée depuis presque 24 h, un rappel à <strong>6 h 00</strong> indique le temps restant avant la perte d'énergie, puis une alerte s'affiche à chaque perte de points (-10 % / 24 h).
         </p>
         ${iosHint}
+        ${offlineHint}
         <div class="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs flex items-center justify-between">
           <span class="text-slate-400">État sur cet appareil :</span>
           <span class="font-bold ${isActive ? 'text-emerald-300' : 'text-amber-300'}">
@@ -1804,7 +1812,7 @@
                   </div>
                 </div>
 
-                <button onclick="petCompanion(event)" class="shrink-0 px-3 py-1.5 rounded-full bg-pink-500/25 hover:bg-pink-500/35 border border-pink-400/40 text-pink-200 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+                <button onclick="petCompanion()" class="shrink-0 px-3 py-1.5 rounded-full bg-pink-500/25 hover:bg-pink-500/35 border border-pink-400/40 text-pink-200 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
                   <span>💖</span><span>Caresser</span>
                 </button>
               </div>
@@ -1880,10 +1888,10 @@
             <div class="space-y-1.5 pt-1 border-t border-white/5">
               <div class="flex justify-between items-center text-xs">
                 <span class="font-semibold text-slate-200 flex items-center gap-1.5"><span>💛</span> Bien-être</span>
-                <span class="font-bold text-white">${state.energy}%</span>
+                <span id="sanctuary-energy-value" class="font-bold text-white">${state.energy}%</span>
               </div>
               <div class="w-full h-2.5 bg-[#0D1117] rounded-full overflow-hidden border border-white/5">
-                <div class="h-full ${energyColor} rounded-full transition-all duration-500" style="width: ${state.energy}%"></div>
+                <div id="sanctuary-energy-bar" class="h-full ${energyColor} rounded-full transition-all duration-500" style="width: ${state.energy}%"></div>
               </div>
               <p class="text-[11px] text-slate-400">Caresse-le, donne-lui une friandise ou réussis des défis pour garder son bien-être au top.</p>
             </div>
@@ -1931,13 +1939,20 @@
       });
     }
 
-    function petCompanion(event) {
+    function petCompanion() {
       sfxPet();
       state.energy = Math.min(100, state.energy + 3);
       state.lastActiveAt = Date.now();
       saveState(true);
 
-      renderSanctuary();
+      const energyValEl = document.getElementById('sanctuary-energy-value');
+      const energyBarEl = document.getElementById('sanctuary-energy-bar');
+      if (energyValEl) energyValEl.textContent = `${state.energy}%`;
+      if (energyBarEl) {
+        energyBarEl.style.width = `${state.energy}%`;
+        energyBarEl.classList.remove('bg-emerald-500', 'bg-amber-500', 'bg-rose-500');
+        energyBarEl.classList.add(state.energy >= 50 ? 'bg-emerald-500' : (state.energy >= 25 ? 'bg-amber-500' : 'bg-rose-500'));
+      }
       spawnJoyParticles();
     }
 
@@ -1947,7 +1962,7 @@
         newborn: { id: 'nb_milk', name: 'Lait Chaud Étoilé', icon: '🥛', price: 15, effectEnergy: 15, effectXp: 5 },
         baby: { id: 'baby_strawberry', name: 'Fraises des Bois', icon: '🍓', price: 18, energy: 15, effectEnergy: 15, effectXp: 8 },
         junior: { id: 'jun_apple', name: 'Pomme Croquante', icon: '🍎', price: 20, effectEnergy: 15, effectXp: 10 },
-        adult: { id: 'adu_peach', name: 'Pêche Solaire', icon: '🍑', price: 25, effectEnergy: 20, effectXp: 12 }
+        adult: { id: 'adu_peach', name: 'Pêche Solaire', icon: '🍑', price: 25, effectEnergy: 20, xp: 12, effectXp: 12 }
       };
       const food = quickFoodByEra[era] || quickFoodByEra.newborn;
 
@@ -2226,28 +2241,38 @@
       `);
     }
 
+    function syncBrushSessionRemaining() {
+      if (!brushSession || brushSession.paused || !brushSession.stepEndTime) return;
+      brushSession.remaining = Math.max(0, Math.ceil((brushSession.stepEndTime - Date.now()) / 1000));
+    }
+
     function startToothbrushing() {
       sfxClick();
       stopBrushTimer();
+      const firstDuration = BRUSH_STEPS[0].duration;
       brushSession = {
         stepIndex: 0,
-        remaining: BRUSH_STEPS[0].duration,
+        remaining: firstDuration,
+        stepEndTime: Date.now() + firstDuration * 1000,
         paused: false
       };
       renderBrushModal();
 
       brushTimerInterval = setInterval(() => {
         if (!brushSession || brushSession.paused) return;
-        brushSession.remaining -= 1;
+        const prevRemaining = brushSession.remaining;
+        syncBrushSessionRemaining();
 
-        if (brushSession.remaining <= 3 && brushSession.remaining > 0) {
+        if (brushSession.remaining !== prevRemaining && brushSession.remaining <= 3 && brushSession.remaining > 0) {
           sfxTick();
         }
 
         if (brushSession.remaining <= 0) {
           if (brushSession.stepIndex < BRUSH_STEPS.length - 1) {
             brushSession.stepIndex += 1;
-            brushSession.remaining = BRUSH_STEPS[brushSession.stepIndex].duration;
+            const nextDur = BRUSH_STEPS[brushSession.stepIndex].duration;
+            brushSession.remaining = nextDur;
+            brushSession.stepEndTime = Date.now() + nextDur * 1000;
             playTone(659.25, 0.14, 'triangle', 0.08, 0);
             playTone(880, 0.2, 'triangle', 0.08, 0.08);
             renderBrushModal();
@@ -2258,13 +2283,20 @@
         }
 
         updateBrushTimerOnly();
-      }, 1000);
+      }, 250);
     }
 
     function toggleBrushPause() {
       if (!brushSession) return;
       sfxClick();
-      brushSession.paused = !brushSession.paused;
+      if (!brushSession.paused) {
+        syncBrushSessionRemaining();
+        brushSession.paused = true;
+        brushSession.stepEndTime = null;
+      } else {
+        brushSession.paused = false;
+        brushSession.stepEndTime = Date.now() + brushSession.remaining * 1000;
+      }
       renderBrushModal();
     }
 
@@ -2340,7 +2372,6 @@
       state.brushLogs[dateKey][slot] = true;
       const earnedStarNow = !wasStarBefore && Boolean(state.brushLogs[dateKey].morning && state.brushLogs[dateKey].evening);
 
-      // Récompense fixe : +10 pièces et +10 XP (sans bonus)
       state.coins = (state.coins || 0) + BRUSH_REWARD_COINS;
       state.energy = Math.min(100, (state.energy || 85) + 5);
       state.lastActiveAt = Date.now();
@@ -2488,7 +2519,6 @@
       const task = getRoutineTasks().find((t) => t.id === taskId);
       if (!task) return;
 
-      // Gain de pièces uniquement : pas d'appel à grantXp()
       state.coins = (state.coins || 0) + task.coins;
       state.totalRoutineTasks = (state.totalRoutineTasks || 0) + 1;
       state.lastActiveAt = Date.now();
@@ -2509,6 +2539,11 @@
         clearInterval(challengeTimerInterval);
         challengeTimerInterval = null;
       }
+    }
+
+    function syncChallengeRemaining() {
+      if (!activeChallenge || activeChallenge.noTimer || !activeChallenge.endTime) return;
+      activeChallenge.remaining = Math.max(0, Math.ceil((activeChallenge.endTime - Date.now()) / 1000));
     }
 
     function updateChallengeTimerUI() {
@@ -2560,8 +2595,8 @@
                 <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
                   Défi sans chrono
                 </span>
-                <h2 class="text-xl font-extrabold text-white">${activeChallenge.title}</h2>
-                <p class="text-xs text-slate-300 max-w-xs mx-auto">${activeChallenge.desc}</p>
+                <h2 class="text-xl font-extrabold text-white">${escapeHtml(activeChallenge.title)}</h2>
+                <p class="text-xs text-slate-300 max-w-xs mx-auto">${escapeHtml(activeChallenge.desc)}</p>
 
                 <div class="py-4">
                   <div class="text-3xl font-extrabold text-blue-300">🌿 À ton rythme</div>
@@ -2588,6 +2623,7 @@
           return;
         }
 
+        syncChallengeRemaining();
         const isDone = activeChallenge.remaining <= 0;
         const elapsedSeconds = Math.max(1, activeChallenge.total - activeChallenge.remaining);
         const pct = Math.min(100, Math.max(0, Math.round((elapsedSeconds / activeChallenge.total) * 100)));
@@ -2601,8 +2637,8 @@
               <span class="inline-block px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-xs font-bold">
                 Défi en cours
               </span>
-              <h2 class="text-xl font-extrabold text-white">${activeChallenge.title}</h2>
-              <p class="text-xs text-slate-300 max-w-xs mx-auto">${activeChallenge.desc}</p>
+              <h2 class="text-xl font-extrabold text-white">${escapeHtml(activeChallenge.title)}</h2>
+              <p class="text-xs text-slate-300 max-w-xs mx-auto">${escapeHtml(activeChallenge.desc)}</p>
 
               <div class="py-4">
                 <div id="challenge-timer-value" class="text-5xl font-extrabold tracking-tight ${isDone ? 'text-emerald-400' : 'text-white'}">
@@ -2682,8 +2718,8 @@
                           </span>
                         ` : ''}
                       </div>
-                      <h3 class="text-sm font-bold text-white mt-1.5">${ch.title}</h3>
-                      <p class="text-xs text-slate-400 mt-0.5">${ch.desc}</p>
+                      <h3 class="text-sm font-bold text-white mt-1.5">${escapeHtml(ch.title)}</h3>
+                      <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(ch.desc)}</p>
                     </div>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t border-white/5">
@@ -2736,7 +2772,8 @@
         ...ch,
         noTimer: false,
         total: ch.minSeconds,
-        remaining: ch.minSeconds
+        remaining: ch.minSeconds,
+        endTime: Date.now() + ch.minSeconds * 1000
       };
 
       challengeTimerInterval = setInterval(() => {
@@ -2744,19 +2781,20 @@
           stopChallengeTimer();
           return;
         }
-        activeChallenge.remaining -= 1;
-        if (activeChallenge.remaining <= 5 && activeChallenge.remaining > 0) {
+        const prevRemaining = activeChallenge.remaining;
+        syncChallengeRemaining();
+        if (activeChallenge.remaining !== prevRemaining && activeChallenge.remaining <= 5 && activeChallenge.remaining > 0) {
           sfxTick();
         }
         if (activeChallenge.remaining <= 0) {
           activeChallenge.remaining = 0;
           stopChallengeTimer();
-          sfxVictory();
+          if (prevRemaining > 0) sfxVictory();
         }
         if (currentTab === 'challenges') {
           updateChallengeTimerUI();
         }
-      }, 1000);
+      }, 250);
 
       renderChallenges();
     }
@@ -2772,6 +2810,7 @@
       if (!activeChallenge) return;
       const ch = activeChallenge;
       const isNoTimer = Boolean(ch.noTimer);
+      if (!isNoTimer) syncChallengeRemaining();
       const elapsedSeconds = Math.max(1, ch.total - ch.remaining);
       stopChallengeTimer();
       activeChallenge = null;
@@ -3473,135 +3512,150 @@
       else if (currentTab === 'achievements') renderAchievements();
     }
 
-    // Enregistrement du Service Worker PWA en chemin relatif
+    // Enregistrement du Service Worker PWA en chemin relatif avec scope dédié
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
     }
 
-    // Initialisation au chargement
-    window.addEventListener('DOMContentLoaded', () => {
+    // Initialisation au chargement (après restauration cloud éventuelle)
+    window.initAppState = function () {
+      state = loadState();
+      window.state = state;
       updateSoundIcon();
       updatePushBadge();
       applyInactivityDecay(false);
       renderCurrentView();
-    });
-  </script>
-  <!-- === MODULE DE SAUVEGARDE CLOUD PAR PROFIL === -->
-<div id="rq-backup-bar" style="position:fixed;bottom:12px;right:12px;z-index:9999;display:flex;gap:6px;background:rgba(15,23,42,0.92);padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,0.15);box-shadow:0 6px 20px rgba(0,0,0,0.35);font-family:sans-serif;font-size:12px;color:#fff;align-items:center;">
-  <button id="rq-profile-btn" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:bold;cursor:pointer;">👤 Profil</button>
-</div>
-
-<script>
-(function() {
-  const STATE_KEY = 'rangement_quest_state_v3';
-  const PROFILE_KEY = 'rangement_quest_profile_id';
-  const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/devices';
-
-  function normalizeProfileId(rawName) {
-    if (!rawName || !rawName.trim()) return null;
-    const slug = rawName.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-    if (!slug) return null;
-    const id = 'profil_' + slug;
-    return id.length > 4 && id.length < 120 ? id : null;
-  }
-
-  function getProfileId() {
-    let id = localStorage.getItem(PROFILE_KEY);
-    if (!id) {
-      const name = prompt('Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas) :');
-      id = normalizeProfileId(name);
-      if (id) localStorage.setItem(PROFILE_KEY, id);
-    }
-    return id;
-  }
-
-  function updateProfileButton() {
-    const id = localStorage.getItem(PROFILE_KEY);
-    const btn = document.getElementById('rq-profile-btn');
-    if (btn) btn.textContent = id ? '👤 ' + id.replace('profil_', '') : '👤 Profil';
-  }
-
-  async function pushToCloud(rawState) {
-    const id = localStorage.getItem(PROFILE_KEY);
-    if (!id || !rawState) return;
-    try {
-      await fetch(`${FIRESTORE_URL}/${id}?updateMask.fieldPaths=backupJson&updateMask.fieldPaths=updatedAt`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fields: {
-            backupJson: { stringValue: rawState },
-            updatedAt: { stringValue: new Date().toISOString() }
-          }
-        })
-      });
-    } catch (e) {
-      console.warn('Sauvegarde cloud en attente de réseau', e);
-    }
-  }
-
-  async function pullFromCloud(id) {
-    if (!id) return false;
-    try {
-      const res = await fetch(`${FIRESTORE_URL}/${id}`);
-      if (!res.ok) return false;
-      const data = await res.json();
-      const cloudJson = data?.fields?.backupJson?.stringValue;
-      if (cloudJson) {
-        const localJson = localStorage.getItem(STATE_KEY);
-        if (!localJson || localJson !== cloudJson) {
-          localStorage.setItem(STATE_KEY, cloudJson);
-          return true;
-        }
+      if (typeof window.initPushRegistrationIfGranted === 'function') {
+        window.initPushRegistrationIfGranted();
       }
-    } catch (e) {
-      console.warn('Lecture cloud impossible', e);
-    }
-    return false;
-  }
+    };
+  </script>
 
-  const originalSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(key, value) {
-    originalSetItem(key, value);
-    if (key === STATE_KEY) {
-      pushToCloud(value);
-    }
-  };
+  <!-- === MODULE DE SAUVEGARDE CLOUD PAR PROFIL === -->
+  <div id="rq-backup-bar" style="position:fixed;top:58px;right:12px;z-index:35;display:flex;gap:6px;background:rgba(15,23,42,0.92);padding:6px 8px;border-radius:14px;border:1px solid rgba(255,255,255,0.15);box-shadow:0 6px 20px rgba(0,0,0,0.35);font-family:sans-serif;font-size:12px;color:#fff;align-items:center;">
+    <button id="rq-profile-btn" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:bold;cursor:pointer;">👤 Profil</button>
+  </div>
 
-  document.getElementById('rq-profile-btn').addEventListener('click', async () => {
-    const current = localStorage.getItem(PROFILE_KEY)?.replace('profil_', '') || '';
-    const name = prompt('Prénom du profil à charger ou sauvegarder :', current);
-    const id = normalizeProfileId(name);
-    if (!id) return;
-    originalSetItem(PROFILE_KEY, id);
-    updateProfileButton();
-    const restored = await pullFromCloud(id);
-    if (restored) {
-      alert('Sauvegarde trouvée dans le cloud ! Rechargement...');
-      location.reload();
-    } else {
-      const currentRaw = localStorage.getItem(STATE_KEY);
-      if (currentRaw) await pushToCloud(currentRaw);
-      alert('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.');
-    }
-  });
+  <script>
+  (function() {
+    const STATE_KEY = 'rangement_quest_state_v3';
+    const PROFILE_KEY = 'rangement_quest_profile_id';
+    const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/devices';
+    let isApplyingCloudValue = false;
 
-  window.addEventListener('load', async () => {
-    updateProfileButton();
-    const id = getProfileId();
-    updateProfileButton();
-    if (id && !localStorage.getItem(STATE_KEY)) {
+    function normalizeProfileId(rawName) {
+      if (!rawName || !rawName.trim()) return null;
+      const slug = rawName.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      if (!slug) return null;
+      const id = 'profil_' + slug;
+      return id.length > 4 && id.length < 120 ? id : null;
+    }
+
+    function getProfileId() {
+      let id = localStorage.getItem(PROFILE_KEY);
+      if (!id) {
+        const name = prompt('Entre le prénom de ce téléphone pour activer la sauvegarde automatique (ex. Lucas) :');
+        id = normalizeProfileId(name);
+        if (id) localStorage.setItem(PROFILE_KEY, id);
+      }
+      return id;
+    }
+
+    function updateProfileButton() {
+      const id = localStorage.getItem(PROFILE_KEY);
+      const btn = document.getElementById('rq-profile-btn');
+      if (btn) btn.textContent = id ? '👤 ' + id.replace('profil_', '') : '👤 Profil';
+    }
+
+    async function pushToCloud(rawState) {
+      const id = localStorage.getItem(PROFILE_KEY);
+      if (!id || !rawState) return;
+      try {
+        await fetch(`${FIRESTORE_URL}/${id}?updateMask.fieldPaths=backupJson&updateMask.fieldPaths=updatedAt`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fields: {
+              backupJson: { stringValue: rawState },
+              updatedAt: { stringValue: new Date().toISOString() }
+            }
+          })
+        });
+      } catch (e) {
+        console.warn('Sauvegarde cloud en attente de réseau', e);
+      }
+    }
+
+    async function pullFromCloud(id) {
+      if (!id) return false;
+      try {
+        const res = await fetch(`${FIRESTORE_URL}/${id}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        const cloudJson = data?.fields?.backupJson?.stringValue;
+        if (cloudJson) {
+          const localJson = localStorage.getItem(STATE_KEY);
+          if (!localJson || localJson !== cloudJson) {
+            isApplyingCloudValue = true;
+            try {
+              localStorage.setItem(STATE_KEY, cloudJson);
+            } finally {
+              isApplyingCloudValue = false;
+            }
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('Lecture cloud impossible', e);
+      }
+      return false;
+    }
+
+    const originalSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(key, value) {
+      originalSetItem(key, value);
+      if (key === STATE_KEY && !isApplyingCloudValue) {
+        pushToCloud(value);
+      }
+    };
+
+    document.getElementById('rq-profile-btn').addEventListener('click', async () => {
+      const current = localStorage.getItem(PROFILE_KEY)?.replace('profil_', '') || '';
+      const name = prompt('Prénom du profil à charger ou sauvegarder :', current);
+      const id = normalizeProfileId(name);
+      if (!id) return;
+      originalSetItem(PROFILE_KEY, id);
+      updateProfileButton();
       const restored = await pullFromCloud(id);
-      if (restored) location.reload();
-    } else if (id && localStorage.getItem(STATE_KEY)) {
-      pushToCloud(localStorage.getItem(STATE_KEY));
-    }
-  });
-})();
-</script>
+      if (restored) {
+        alert('Sauvegarde trouvée dans le cloud ! Rechargement...');
+        location.reload();
+      } else {
+        const currentRaw = localStorage.getItem(STATE_KEY);
+        if (currentRaw) await pushToCloud(currentRaw);
+        alert('Profil actif : ' + name.trim() + '. Sauvegarde synchronisée.');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      updateProfileButton();
+      const id = getProfileId();
+      updateProfileButton();
+      if (id && !localStorage.getItem(STATE_KEY)) {
+        await pullFromCloud(id);
+      }
+      if (typeof window.initAppState === 'function') {
+        window.initAppState();
+      }
+      if (id && localStorage.getItem(STATE_KEY)) {
+        pushToCloud(localStorage.getItem(STATE_KEY));
+      }
+    });
+  })();
+  </script>
 </body>
 </html>
