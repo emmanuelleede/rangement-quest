@@ -798,6 +798,11 @@
       try {
         const deviceId = getDeviceId();
         const st = window.state;
+        let activeProfileId = null;
+        try {
+          activeProfileId = localStorage.getItem('rangement_quest_profile_id') || null;
+        } catch (e) {}
+
         const payload = {
           deviceId,
           adopted: Boolean(st.adopted),
@@ -809,6 +814,11 @@
           tzOffsetMinutes: new Date().getTimezoneOffset(),
           ...extraFields
         };
+
+        if (activeProfileId) {
+          payload.profileId = activeProfileId;
+        }
+
         if (currentFcmToken) {
           payload.fcmToken = currentFcmToken;
           payload.pushEnabled = true;
@@ -3544,7 +3554,7 @@
   (function() {
     const STATE_KEY = 'rangement_quest_state_v3';
     const PROFILE_KEY = 'rangement_quest_profile_id';
-    const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/devices';
+    const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/entre-nous-19270/databases/(default)/documents/profiles';
     let isApplyingCloudValue = false;
     let pushDebounceTimer = null;
 
