@@ -3733,26 +3733,45 @@ let syncQueue = Promise.resolve();
       }
     });
 
-    window.addEventListener('DOMContentLoaded', async () => {
+    window.addEventListener('DOMContentLoaded', () => {
       updateProfileButton();
-      let id = localStorage.getItem(PROFILE_KEY);
-      if (!id) {
-        const name = await openProfileModal(true);
-        id = normalizeProfileId(name);
-        if (id) originalSetItem(PROFILE_KEY, id);
-      }
-      updateProfileButton();
+      const id = localStorage.getItem(PROFILE_KEY);
+
       if (id && !localStorage.getItem(STATE_KEY)) {
-        await pullFromCloud(id);
+        pullFromCloud(id).then(() => {
+          if (typeof window.initAppState === 'function') {
+            window.initAppState();
+          }
+          if (localStorage.getItem(STATE_KEY)) {
+            pushToCloud(localStorage.getItem(STATE_KEY), true);
+          }
+        });
+      } else {
+        if (typeof window.initAppState === 'function') {
+          window.initAppState();
+        }
+        if (id && localStorage.getItem(STATE_KEY)) {
+          pushToCloud(localStorage.getItem(STATE_KEY), true);
+        }
       }
-      if (typeof window.initAppState === 'function') {
-        window.initAppState();
-      }
-      if (id && localStorage.getItem(STATE_KEY)) {
-        pushToCloud(localStorage.getItem(STATE_KEY), true);
+
+      if (!id) {
+        openProfileModal(true).then((name) => {
+          const newId = normalizeProfileId(name);
+          if (!newId) return;
+          originalSetItem(PROFILE_KEY, newId);
+          updateProfileButton();
+          pullFromCloud(newId).then(() => {
+            if (typeof window.initAppState === 'function') {
+              window.initAppState();
+            }
+            if (localStorage.getItem(STATE_KEY)) {
+              pushToCloud(localStorage.getItem(STATE_KEY), true);
+            }
+          });
+        });
       }
     });
-  })();
   </script>
 </body>
 </html>
