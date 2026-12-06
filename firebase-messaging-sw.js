@@ -1,9 +1,6 @@
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
 
-// =========================================================================
-// 1. CONFIGURATION FIREBASE MESSAGING (NOTIFICATIONS PUSH)
-// =========================================================================
 firebase.initializeApp({
   apiKey: "AIzaSyAjtfR02H34qd6kbUrn5IZq4tzvPHBNbx8",
   authDomain: "entre-nous-19270.firebaseapp.com",
@@ -50,59 +47,5 @@ self.addEventListener('notificationclick', (event) => {
         return clients.openWindow(targetUrl);
       }
     })
-  );
-});
-
-// =========================================================================
-// 2. CACHE PWA & MODE HORS-LIGNE (FUSION DE SW.JS)
-// =========================================================================
-const CACHE_NAME = 'rangement-quest-unified-v2';
-const STATIC_ASSETS = [
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
-];
-
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  // Ne jamais intercepter les appels API Google / Firebase
-  if (req.url.includes('googleapis.com') || req.url.includes('gstatic.com')) {
-    return;
-  }
-
-  // Page HTML : toujours chercher la version fraîche sur GitHub en priorité
-  if (req.mode === 'navigate' || req.url.endsWith('index.html') || req.url.endsWith('/')) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
-    return;
-  }
-
-  // Icônes et ressources locales : cache d'abord, réseau en secours
-  event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req))
   );
 });
